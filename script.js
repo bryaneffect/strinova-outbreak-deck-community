@@ -1,13 +1,10 @@
 
 
 
-const SUPABASE_URL =
-  "https://midfyybrkgcnxewqbsbw.supabase.co";
-
-const SUPABASE_KEY =
-  "sb_publishable_G77_R1aK453uHwTAUiIcgg_twxaiScv";
-
-
+const {
+  url: SUPABASE_URL,
+  key: SUPABASE_KEY
+} = window.STRINOVA_SUPABASE_CONFIG;
 
 const {
   createClient
@@ -107,6 +104,39 @@ const openAuthModalButton =
 
 const closeAuthModalButton =
   document.querySelector("#closeAuthModalButton");
+
+const profileButton =
+  document.querySelector("#openProfileModalButton");
+
+const topbarProfileAvatar =
+  document.querySelector("#topbarProfileAvatar");
+
+const topbarProfileUsername =
+  document.querySelector("#topbarProfileUsername");
+
+const commentLoginNotice =
+  document.querySelector("#commentLoginNotice");
+
+const commentLoginButton =
+  document.querySelector("#commentLoginButton");
+
+const commentForm =
+  document.querySelector("#commentForm");
+
+const commentInput =
+  document.querySelector("#commentInput");
+
+const submitCommentButton =
+  document.querySelector("#submitCommentButton");
+
+const commentResult =
+  document.querySelector("#commentResult");
+
+const commentsStatus =
+  document.querySelector("#commentsStatus");
+
+const commentList =
+  document.querySelector("#commentList");
 
 const donateModalOverlay =
   document.querySelector("#donateModalOverlay");
@@ -338,37 +368,7 @@ const outbreakMaps = [
   { value: "all_map", name: "All Map", image: "maps/all_map.png" }
 ];
 
-const deckAgents = [
-  { name: "Audrey", type: "Superstring", image: "agents/superstring/urbino/Audrey_Profile.png" },
-  { name: "Bai_Mo", type: "Superstring", image: "agents/superstring/urbino/Bai_Mo_Profile.png" },
-  { name: "Celestia", type: "Superstring", image: "agents/superstring/urbino/Celestia_Profile.png" },
-  { name: "Cielle", type: "Superstring", image: "agents/superstring/urbino/Cielle_Profile.png" },
-  { name: "Chiyo", type: "Superstring", image: "agents/superstring/p.u.s/Chiyo_Profile.png" },
-  { name: "Eika", type: "Superstring", image: "agents/superstring/the scissors/Eika_Profile.png" },
-  { name: "Flavia", type: "Superstring", image: "agents/superstring/p.u.s/Flavia_Profile.png" },
-  { name: "Fragrans", type: "Superstring", image: "agents/superstring/the scissors/Fragrans_Profile.png" },
-  { name: "Fuchsia", type: "Superstring", image: "agents/superstring/urbino/Fuchsia_Profile.png" },
-  { name: "Galatea", type: "Superstring", image: "agents/superstring/urbino/Galatea_Profile.png" },
-  { name: "Kanami", type: "Superstring", image: "agents/superstring/the scissors/Kanami_Profile.png" },
-  { name: "Kokona", type: "Superstring", image: "agents/superstring/p.u.s/Kokona_Profile.png" },
-  { name: "Lawine", type: "Superstring", image: "agents/superstring/the scissors/Lawine_Profile.png" },
-  { name: "Leona", type: "Superstring", image: "agents/superstring/p.u.s/Leona_Profile.png" },
-  { name: "Maddelena", type: "Superstring", image: "agents/superstring/urbino/Maddelena_Profile.png" },
-  { name: "Mara", type: "Superstring", image: "agents/superstring/the scissors/Mara_Profile.png" },
-  { name: "Meredith", type: "Superstring", image: "agents/superstring/the scissors/Meredith_Profile.png" },
-  { name: "Michele", type: "Superstring", image: "agents/superstring/p.u.s/Michele_Profile.png" },
-  { name: "Ming", type: "Superstring", image: "agents/superstring/the scissors/Ming_Profile.png" },
-  { name: "Nobunaga", type: "Superstring", image: "agents/superstring/p.u.s/Nobunaga_Profile.png" },
-  { name: "Nora", type: "Superstring", image: "agents/superstring/the scissors/Nora_Profile.png" },
-  { name: "Reiichi", type: "Superstring", image: "agents/superstring/the scissors/Reiichi_Profile.png" },
-  { name: "Yugiri", type: "Superstring", image: "agents/superstring/p.u.s/Yugiri_Profile.png" },
-  { name: "Yvette", type: "Superstring", image: "agents/superstring/p.u.s/Yvette_Profile.png" },
-  { name: "Blade_Fiend", type: "Crystalline", image: "agents/crystalline/Blade_Fiend_Profile.png" },
-  { name: "Blast_Fiend", type: "Crystalline", image: "agents/crystalline/Blast_Fiend_Profile.png" },
-  { name: "Bloodthorn_Empress", type: "Crystalline", image: "agents/crystalline/Bloodthorn_Empress_Profile.png" },
-  { name: "Darkthorn_Empress", type: "Crystalline", image: "agents/crystalline/Darkthorn_Empress_Profile.png" },
-  { name: "Lilith", type: "Crystalline", image: "agents/crystalline/Lilith_Profile.png" }
-];
+const deckAgents = window.OUTBREAK_AGENTS;
 
 function formatCardName(name) {
   if (cardDisplayNameOverrides[name]) {
@@ -738,6 +738,15 @@ let editingId = null;
 */
 let currentUser = null;
 
+let currentProfile = null;
+let profilesById = new Map();
+
+let loadedProfileUserId = null;
+
+let profileLoadingUserId = null;
+
+let profileLoadPromise = null;
+
 applyTranslations();
 
 
@@ -797,12 +806,18 @@ async function initAuth() {
   supabaseClient.auth.onAuthStateChange(
     (event, session) => {
 
-      currentUser =
-        session?.user || null;
+      const nextUser = session?.user || null;
+      if (currentUser?.id !== nextUser?.id) {
+        currentProfile = null;
+        loadedProfileUserId = null;
+      }
+      currentUser = nextUser;
 
       updateAuthUI();
 
       renderDecks();
+      void loadCurrentProfile();
+      void loadComments();
 
     }
   );
@@ -818,6 +833,8 @@ function updateAuthUI() {
 
   renderUploadFilters();
 
+  profileButton.classList.remove("hidden");
+
   if (currentUser) {
 
     authLoggedOut.classList.add(
@@ -831,6 +848,13 @@ function updateAuthUI() {
     authUserEmail.textContent =
       currentUser.email;
 
+    topbarProfileAvatar.src =
+      currentProfile?.avatar_url ||
+      "agents/superstring/p.u.s/Yvette_Profile.png";
+    setAvatarPosition(topbarProfileAvatar, currentProfile);
+    topbarProfileUsername.textContent =
+      currentProfile?.username ||
+      currentUser.email.split("@")[0];
 
     form.classList.remove(
       "hidden"
@@ -839,11 +863,18 @@ function updateAuthUI() {
     uploadLoginNotice.classList.add(
       "hidden"
     );
+    commentForm.classList.remove("hidden");
+    commentLoginNotice.classList.add("hidden");
 
 
     closeAuthModal();
 
   } else {
+    currentProfile = null;
+    loadedProfileUserId = null;
+    topbarProfileAvatar.src =
+      "agents/superstring/p.u.s/Yvette_Profile.png";
+    topbarProfileUsername.textContent = "Profile";
 
     authLoggedOut.classList.remove(
       "hidden"
@@ -861,6 +892,8 @@ function updateAuthUI() {
     uploadLoginNotice.classList.remove(
       "hidden"
     );
+    commentForm.classList.add("hidden");
+    commentLoginNotice.classList.remove("hidden");
 
 
     /*
@@ -878,6 +911,307 @@ function updateAuthUI() {
 
 }
 
+function showCommentResult(message, isError = false) {
+  commentResult.textContent = message;
+  commentResult.classList.toggle("is-error", isError);
+  commentResult.classList.remove("hidden");
+}
+
+async function loadCurrentProfile() {
+  if (!currentUser) {
+    currentProfile = null;
+    loadedProfileUserId = null;
+    return;
+  }
+
+  const user = currentUser;
+  if (loadedProfileUserId === user.id) {
+    return currentProfile;
+  }
+  if (profileLoadingUserId === user.id) {
+    return profileLoadPromise;
+  }
+
+  profileLoadingUserId = user.id;
+  profileLoadPromise = (async () => {
+    try {
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("id, username, bio, avatar_url, avatar_position_x, avatar_position_y, tag, custom_tags, banner_url")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (error) {
+        throw error;
+      }
+
+      let profile = data;
+      if (!profile) {
+        const defaultUsername =
+          user.user_metadata?.username ||
+          user.email?.split("@")[0] ||
+          "Player";
+        const { data: createdProfile, error: createError } = await supabaseClient
+          .from("profiles")
+          .insert({
+            id: user.id,
+            username: defaultUsername.slice(0, 30),
+            bio: "",
+            avatar_url: "agents/superstring/p.u.s/Yvette_Profile.png"
+          })
+          .select("id, username, bio, avatar_url, avatar_position_x, avatar_position_y, tag, custom_tags, banner_url")
+          .single();
+
+        if (createError) {
+          if (createError.code !== "23505") {
+            throw createError;
+          }
+          const { data: existingProfile, error: reloadError } = await supabaseClient
+            .from("profiles")
+            .select("id, username, bio, avatar_url, avatar_position_x, avatar_position_y, tag, custom_tags, banner_url")
+            .eq("id", user.id)
+            .single();
+          if (reloadError) {
+            throw reloadError;
+          }
+          profile = existingProfile;
+        } else {
+          profile = createdProfile;
+        }
+      }
+
+      if (currentUser?.id !== user.id) {
+        return null;
+      }
+
+      currentProfile = profile;
+      loadedProfileUserId = user.id;
+      updateAuthUI();
+      return profile;
+    } catch (error) {
+      console.error("Load profile error:", error);
+      return null;
+    } finally {
+      if (profileLoadingUserId === user.id) {
+        profileLoadingUserId = null;
+        profileLoadPromise = null;
+      }
+    }
+  })();
+  return profileLoadPromise;
+}
+
+profileButton.addEventListener("click", () => {
+  if (!currentUser) {
+    openAuthModal();
+    return;
+  }
+  window.location.href = `profile.html?id=${encodeURIComponent(currentUser.id)}`;
+});
+
+commentLoginButton.addEventListener("click", openAuthModal);
+
+function profilePageUrl(userId) {
+  return `profile.html?id=${encodeURIComponent(userId)}`;
+}
+
+function setProfileTag(element, tag = "Visitor") {
+  const safeTag = ["Visitor", "Uploader", "Owner"].includes(tag)
+    ? tag
+    : "Visitor";
+  element.textContent = safeTag;
+  element.className = `profile-tag profile-tag-${safeTag.toLowerCase()}`;
+}
+
+function setCustomTags(element, tags) {
+  if (!element) {
+    return;
+  }
+  element.replaceChildren();
+  if (!Array.isArray(tags)) {
+    return;
+  }
+  tags.filter(tag => typeof tag === "string" && tag.trim()).forEach(tag => {
+    const badge = document.createElement("span");
+    badge.className = "profile-custom-tag";
+    badge.textContent = tag;
+    element.append(badge);
+  });
+}
+
+function setAvatarPosition(image, profile) {
+  const x = Number.isFinite(Number(profile?.avatar_position_x))
+    ? Number(profile.avatar_position_x)
+    : 50;
+  const y = Number.isFinite(Number(profile?.avatar_position_y))
+    ? Number(profile.avatar_position_y)
+    : 50;
+  image.style.objectPosition = `${x}% ${y}%`;
+}
+
+async function loadComments() {
+  commentsStatus.textContent = "Loading comments…";
+  commentList.replaceChildren();
+
+  try {
+    const { data: comments, error } = await supabaseClient
+      .from("comments")
+      .select("id, user_id, body, created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      throw error;
+    }
+
+    const userIds = [...new Set(comments.map(comment => comment.user_id))];
+    let profileRows = [];
+    if (userIds.length) {
+      const { data, error: profilesError } = await supabaseClient
+        .from("profiles")
+        .select("id, username, avatar_url, avatar_position_x, avatar_position_y, tag, custom_tags, banner_url")
+        .in("id", userIds);
+      if (profilesError) {
+        throw profilesError;
+      }
+      profileRows = data;
+    }
+
+    const profilesById = new Map(profileRows.map(profile => [profile.id, profile]));
+
+    renderComments(comments, profilesById);
+    commentsStatus.textContent =
+      comments.length ? "" : "No comments yet. Be the first to comment.";
+  } catch (error) {
+    console.error("Load comments error:", error);
+    commentsStatus.textContent = `Failed to load comments: ${error.message}`;
+  }
+}
+
+function renderComments(comments, profilesById) {
+  const fragment = document.createDocumentFragment();
+  comments.forEach(comment => {
+    const profile = profilesById.get(comment.user_id);
+    const article = document.createElement("article");
+    article.className = "community-comment";
+    article.dataset.commentId = comment.id;
+
+    const avatar = document.createElement("img");
+    avatar.className = "comment-avatar";
+    avatar.src = profile?.avatar_url ||
+      "agents/superstring/p.u.s/Yvette_Profile.png";
+    avatar.alt = "";
+    avatar.loading = "lazy";
+    setAvatarPosition(avatar, profile);
+
+    const avatarLink = document.createElement("a");
+    avatarLink.className = "comment-profile-link";
+    avatarLink.href = profilePageUrl(comment.user_id);
+    avatarLink.setAttribute("aria-label", `View ${profile?.username || "Player"}'s profile`);
+    avatarLink.append(avatar);
+
+    const content = document.createElement("div");
+    content.className = "comment-content";
+    const header = document.createElement("div");
+    header.className = "comment-header";
+    const username = document.createElement("a");
+    username.className = "comment-username";
+    username.href = profilePageUrl(comment.user_id);
+    username.textContent = profile?.username || "Player";
+    const badge = document.createElement("span");
+    setProfileTag(badge, profile?.tag);
+    const customTags = document.createElement("span");
+    customTags.className = "profile-custom-tags";
+    setCustomTags(customTags, profile?.custom_tags);
+    const date = document.createElement("time");
+    date.dateTime = comment.created_at;
+    date.textContent = new Date(comment.created_at).toLocaleString();
+    header.append(username, badge, customTags, date);
+
+    const body = document.createElement("p");
+    body.textContent = comment.body;
+    content.append(header, body);
+    article.append(avatarLink, content);
+
+    if (currentUser?.id === comment.user_id) {
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "comment-delete-button";
+      deleteButton.dataset.deleteComment = comment.id;
+      deleteButton.textContent = "Delete";
+      deleteButton.setAttribute("aria-label", "Delete your comment");
+      article.append(deleteButton);
+    }
+
+    fragment.append(article);
+  });
+
+  commentList.replaceChildren(fragment);
+}
+
+commentList.addEventListener("click", async event => {
+  const button = event.target.closest("[data-delete-comment]");
+  if (!button || !currentUser) {
+    return;
+  }
+
+  button.disabled = true;
+  try {
+    const { error } = await supabaseClient
+      .from("comments")
+      .delete()
+      .eq("id", button.dataset.deleteComment)
+      .eq("user_id", currentUser.id);
+    if (error) {
+      throw error;
+    }
+    await loadComments();
+  } catch (error) {
+    console.error("Delete comment error:", error);
+    showCommentResult(`Failed to delete comment: ${error.message}`, true);
+    button.disabled = false;
+  }
+});
+
+commentForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) {
+    showCommentResult(t("loginFirst"), true);
+    return;
+  }
+
+  const postingUser = currentUser;
+  const body = commentInput.value.trim();
+  if (!body) {
+    showCommentResult("Write a comment before posting.", true);
+    return;
+  }
+
+  submitCommentButton.disabled = true;
+  commentResult.classList.add("hidden");
+  try {
+    await loadCurrentProfile();
+    if (
+      currentUser?.id !== postingUser.id ||
+      loadedProfileUserId !== postingUser.id
+    ) {
+      throw new Error("Your profile could not be loaded. Please try again.");
+    }
+
+    const { error } = await supabaseClient
+      .from("comments")
+      .insert({ user_id: postingUser.id, body });
+    if (error) {
+      throw error;
+    }
+    commentForm.reset();
+    await loadComments();
+  } catch (error) {
+    console.error("Post comment error:", error);
+    showCommentResult(`Failed to post comment: ${error.message}`, true);
+  } finally {
+    submitCommentButton.disabled = false;
+  }
+});
 
 
 function openAuthModal() {
@@ -930,13 +1264,28 @@ function openDeckDetails(deck, trigger) {
   const cardsContainer = document.querySelector("#deckDetailsCards");
   const mapsContainer = document.querySelector("#deckDetailsMaps");
   const agentsContainer = document.querySelector("#deckDetailsAgents");
+  const authorProfile = profilesById.get(deck.user_id);
+  const authorLink = document.querySelector("#deckDetailsAuthorProfile");
+  const authorAvatar = document.querySelector("#deckDetailsAuthorAvatar");
+  const authorTag = document.querySelector("#deckDetailsAuthorTag");
+  const authorCustomTags = document.querySelector("#deckDetailsAuthorCustomTags");
 
   document.querySelector("#deckDetailsName").textContent = deck.name;
   typeBadge.textContent = deck.type;
   typeBadge.className = `type-badge ${typeClass}`;
   document.querySelector("#deckDetailsCategory").textContent = deck.category || "-";
   document.querySelector("#deckDetailsDescription").textContent = deck.description || "-";
-  document.querySelector("#deckDetailsAuthor").textContent = deck.author || "-";
+  document.querySelector("#deckDetailsAuthor").textContent =
+    authorProfile?.username || deck.author || "-";
+  authorAvatar.src = authorProfile?.avatar_url ||
+    "agents/superstring/p.u.s/Yvette_Profile.png";
+  setAvatarPosition(authorAvatar, authorProfile);
+  setProfileTag(authorTag, authorProfile?.tag);
+  setCustomTags(authorCustomTags, authorProfile?.custom_tags);
+  authorLink.href = deck.user_id
+    ? profilePageUrl(deck.user_id)
+    : "#";
+  authorLink.classList.toggle("is-disabled", !deck.user_id);
   cardsContainer.replaceChildren();
   mapsContainer.replaceChildren();
   agentsContainer.replaceChildren();
@@ -1426,6 +1775,20 @@ async function loadDecks() {
 
 
   decks = data || [];
+  profilesById = new Map();
+  const userIds = [...new Set(decks.map(deck => deck.user_id).filter(Boolean))];
+  if (userIds.length) {
+    const { data: profiles, error: profilesError } = await supabaseClient
+      .from("profiles")
+      .select("id, username, avatar_url, avatar_position_x, avatar_position_y, tag, custom_tags, banner_url")
+      .in("id", userIds);
+
+    if (profilesError) {
+      console.error("Load deck profiles error:", profilesError);
+    } else {
+      profilesById = new Map(profiles.map(profile => [profile.id, profile]));
+    }
+  }
 
   renderDecks();
 
@@ -1690,14 +2053,33 @@ function renderDecks() {
       deck.code;
 
 
-    /*
-      AUTHOR
-    */
+    const profile = profilesById.get(deck.user_id);
+    const profileLink = card.querySelector(".deck-profile-link");
+    const icon = card.querySelector(".deck-profile-icon");
+    const preview = card.querySelector(".deck-profile-preview");
+    const previewAvatar = card.querySelector(".deck-profile-preview-avatar");
+    const previewName = card.querySelector(".deck-profile-preview-name");
+    const previewBanner = card.querySelector(".deck-profile-banner");
+    const previewTag = preview.querySelector(".profile-tag");
+    const previewCustomTags = preview.querySelector(".profile-custom-tags");
 
-    card.querySelector(
-      ".author"
-    ).textContent =
-      deck.author;
+    icon.src = profile?.avatar_url ||
+      "agents/superstring/p.u.s/Yvette_Profile.png";
+    setAvatarPosition(icon, profile);
+    previewAvatar.src = icon.src;
+    setAvatarPosition(previewAvatar, profile);
+    previewName.textContent = profile?.username || deck.author || "Player";
+    setProfileTag(previewTag, profile?.tag);
+    setCustomTags(previewCustomTags, profile?.custom_tags);
+    previewBanner.src = profile?.banner_url || "assets/images/yvette summer.png";
+    profileLink.href = deck.user_id
+      ? profilePageUrl(deck.user_id)
+      : "#";
+    profileLink.setAttribute(
+      "aria-label",
+      `View ${previewName.textContent}'s profile`
+    );
+    profileLink.classList.toggle("is-disabled", !deck.user_id);
 
 
     /*

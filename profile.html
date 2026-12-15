@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Strinova Outbreak community member profile." />
+  <title>Community Profile | Strinova Outbreak Decks</title>
+  <link rel="icon" type="image/png" href="assets/images/yvette.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="profile-page">
+  <header class="topbar">
+    <a class="wordmark" href="index.html" aria-label="Strinova Outbreak Decks home">
+      <img src="assets/images/strinova-logo.png" alt="Strinova" class="wordmark-logo" />
+      <span class="wordmark-divider" aria-hidden="true"></span>
+      <span class="wordmark-title">OUTBREAK<br />DECKS</span>
+    </a>
+    <div class="profile-topbar-actions">
+      <a class="btn profile-back-link hidden" id="adminDashboardLink" href="admin.html">Admin Dashboard</a>
+      <a class="btn profile-back-link" href="index.html#decks">Back to Decks</a>
+    </div>
+  </header>
+
+  <main class="profile-shell">
+    <a class="profile-home-link" href="index.html">← Strinova Outbreak Decks</a>
+
+    <section class="profile-card" aria-labelledby="profileName">
+      <div class="profile-banner">
+        <img id="profileBanner" src="assets/images/yvette summer.png" alt="" />
+        <button class="profile-banner-edit hidden" type="button" id="editBannerButton">Change Banner</button>
+      </div>
+      <div class="profile-card-body">
+        <img
+          class="profile-page-avatar"
+          id="profileAvatar"
+          src="agents/superstring/p.u.s/Yvette_Profile.png"
+          alt=""
+        />
+        <div class="profile-heading">
+          <div class="profile-name-row">
+            <h1 id="profileName">Loading profile…</h1>
+            <span class="profile-tag profile-tag-visitor" id="profileTag">Visitor</span>
+          </div>
+          <div class="profile-custom-tags" id="profileCustomTags"></div>
+          <p id="profileBio" class="profile-bio"></p>
+        </div>
+        <button class="btn btn-primary hidden" type="button" id="editProfileButton">Edit Profile</button>
+      </div>
+    </section>
+
+    <div class="profile-page-status" id="profilePageStatus" role="status" aria-live="polite"></div>
+
+    <section class="panel profile-editor hidden" id="profileEditor" aria-labelledby="profileEditorTitle">
+      <div class="panel-header">
+        <h2 id="profileEditorTitle">Edit Profile</h2>
+      </div>
+
+      <form id="profileEditForm">
+        <div class="profile-edit-grid">
+          <div class="field">
+            <label for="profileEditUsername" class="field-label">Username</label>
+            <input id="profileEditUsername" type="text" maxlength="30" required autocomplete="nickname" />
+          </div>
+          <div class="field">
+            <label for="profileEditBio" class="field-label">Bio</label>
+            <textarea id="profileEditBio" maxlength="240" placeholder="Tell the community a little about yourself…"></textarea>
+          </div>
+        </div>
+
+        <fieldset class="field profile-avatar-options">
+          <legend class="field-label">Profile picture</legend>
+          <p class="field-hint">Choose a Superstring agent or upload your own image.</p>
+          <div id="agentAvatarGroups"></div>
+        </fieldset>
+
+        <div class="profile-custom-avatar">
+          <span class="field-label">Or use your own photo</span>
+          <input class="hidden" id="customAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" />
+          <button class="btn" type="button" id="uploadAvatarButton">Upload &amp; Crop Photo</button>
+          <p class="field-hint" id="avatarUploadHint">Choose a PNG, JPG, or WebP image up to 10 MB.</p>
+        </div>
+
+        <div class="profile-custom-banner">
+          <span class="field-label">Profile banner</span>
+          <input class="hidden" id="customBannerFile" type="file" accept="image/png,image/jpeg,image/webp" />
+          <button class="btn" type="button" id="uploadBannerButton">Upload &amp; Crop Banner</button>
+          <p class="field-hint" id="bannerUploadHint">Banner output is cropped to 750 × 250 pixels.</p>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="saveProfileButton">Save Profile</button>
+          <button class="btn" type="button" id="cancelProfileEditButton">Cancel</button>
+        </div>
+      </form>
+
+      <div class="upload-result hidden" id="profileEditResult" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="profile-decks-section" aria-labelledby="profileDecksTitle">
+      <div class="section-heading">
+        <h2 id="profileDecksTitle">Uploaded Decks</h2>
+        <span class="record-count" id="profileDeckCount"></span>
+      </div>
+      <div class="deck-grid profile-deck-list" id="profileDeckList"></div>
+      <p class="profile-page-status" id="profileDeckStatus"></p>
+    </section>
+  </main>
+
+  <div class="modal-overlay hidden" id="imageCropperOverlay">
+    <section class="modal image-cropper-modal" role="dialog" aria-modal="true" aria-labelledby="cropperTitle">
+      <div class="modal-header">
+        <h2 id="cropperTitle">Crop Photo</h2>
+        <button class="modal-close" type="button" id="closeCropperButton" aria-label="Close">&times;</button>
+      </div>
+      <div class="cropper-stage">
+        <div class="cropper-frame cropper-avatar-frame" id="cropperFrame">
+          <img id="cropperImage" alt="Image crop preview" draggable="false" />
+        </div>
+      </div>
+      <label class="cropper-zoom-control">
+        <span class="field-label">Zoom</span>
+        <input id="cropperZoom" type="range" min="1" max="3" value="1" step="0.01" />
+      </label>
+      <div class="cropper-actions">
+        <button class="btn" type="button" id="rotateCropperButton">Rotate</button>
+        <div>
+          <button class="btn" type="button" id="cancelCropperButton">Cancel</button>
+          <button class="btn btn-primary" type="button" id="confirmCropperButton">Use Image</button>
+        </div>
+      </div>
+      <p class="field-hint">Drag the image to reposition it. Use zoom or rotate for a better fit.</p>
+      <div class="upload-result hidden" id="cropperResult" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="cards.js"></script>
+  <script src="agent-data.js"></script>
+  <script src="profile.js"></script>
+</body>
+</html>

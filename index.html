@@ -52,6 +52,11 @@
         <span data-i18n="donateMe">Donate</span>
       </button>
 
+      <button class="profile-button" type="button" id="openProfileModalButton" aria-label="Profile">
+        <img src="agents/superstring/p.u.s/Yvette_Profile.png" alt="" id="topbarProfileAvatar" />
+        <span id="topbarProfileUsername">Profile</span>
+      </button>
+
       <div class="topbar-auth">
 
         <div id="topbarAuthLoggedOut">
@@ -81,10 +86,6 @@
 
 
   <main class="shell">
-
-    <!-- =========================
-         HERO
-    ========================== -->
 
     <section class="hero">
 
@@ -117,11 +118,6 @@
 
 
     </section>
-
-
-    <!-- =========================
-         NEWS / UPDATE
-    ========================== -->
 
     <details class="news-accordion">
       <summary class="news-accordion-toggle">NEWS</summary>
@@ -241,11 +237,6 @@
       </div>
     </details>
 
-
-    <!-- =========================
-         SEARCH / FILTER
-    ========================== -->
-
     <section class="panel" id="database">
 
       <div class="panel-header">
@@ -275,8 +266,6 @@
 
         <div class="deck-filters-main">
 
-      <!-- TYPE -->
-
       <div class="filter-block">
 
         <div class="field-label">
@@ -301,8 +290,6 @@
 
       </div>
 
-      <!-- UPLOADER -->
-
       <div class="filter-block">
 
         <div class="field-label" data-i18n="filterByUploader">
@@ -313,7 +300,6 @@
 
       </div>
 
-      <!-- MAP -->
 
       <div class="filter-block">
 
@@ -325,7 +311,6 @@
 
       </div>
 
-      <!-- CATEGORY -->
 
       <div class="filter-block">
 
@@ -416,9 +401,6 @@
     </section>
 
 
-    <!-- =========================
-         DECK LIST
-    ========================== -->
 
     <section class="section-heading" id="decks">
 
@@ -433,9 +415,6 @@
 
     <section class="deck-grid" id="deckGrid"></section>
 
-
-    <!-- EMPTY -->
-
     <section class="empty-state hidden" id="emptyState">
 
       <h3 data-i18n="deckNotFound">No decks found</h3>
@@ -445,9 +424,6 @@
     </section>
 
 
-    <!-- =========================
-         UPLOAD
-    ========================== -->
 
     <section class="panel upload-panel" id="upload">
 
@@ -471,7 +447,6 @@
 
         <div class="form-grid">
 
-          <!-- NAME -->
 
           <div class="deck-name-code-group">
 
@@ -491,8 +466,6 @@
               />
 
             </div>
-
-            <!-- AUTHOR -->
 
             <div class="field">
 
@@ -529,7 +502,6 @@
               />
             </div>
 
-            <!-- TYPE -->
 
             <div class="field">
 
@@ -551,7 +523,7 @@
 
           <div class="energy-category-row">
 
-            <!-- CATEGORY -->
+
             <fieldset class="field category-field" aria-describedby="categoryHint">
 
               <legend class="field-label" data-i18n="category">
@@ -634,7 +606,7 @@
           </div>
 
 
-          <!-- CARDS -->
+    
 
           <div class="field card-selection-field">
 
@@ -693,7 +665,7 @@
         </div>
 
 
-        <!-- DESCRIPTION -->
+
 
         <div class="field">
 
@@ -732,16 +704,38 @@
       </form>
 
 
-      <!-- RESULT -->
-
+    
       <div class="upload-result hidden" id="uploadResult"></div>
 
     </section>
 
 
-    <!-- =========================
-         FOOTER
-    ========================== -->
+    <section class="panel community-comments" id="comments" aria-labelledby="commentsTitle">
+
+      <div class="panel-header">
+        <h2 id="commentsTitle">Community Comments</h2>
+      </div>
+
+      <div class="comment-login-notice" id="commentLoginNotice">
+        <p>Log in to join the conversation.</p>
+        <button class="btn btn-primary" type="button" id="commentLoginButton">Log in / Sign up</button>
+      </div>
+
+      <form class="comment-form hidden" id="commentForm">
+        <label class="sr-only" for="commentInput">Write a comment</label>
+        <textarea id="commentInput" maxlength="500" required placeholder="Share your thoughts with the community…"></textarea>
+        <div class="comment-form-actions">
+          <span class="field-hint">Maximum 500 characters.</span>
+          <button class="btn btn-primary" type="submit" id="submitCommentButton">Post Comment</button>
+        </div>
+        <div class="upload-result hidden" id="commentResult" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="comments-status" id="commentsStatus" role="status" aria-live="polite">Loading comments…</div>
+      <div class="comment-list" id="commentList"></div>
+
+    </section>
+
 
     <footer>
 
@@ -774,10 +768,6 @@
 
   </main>
 
-
-  <!-- =========================
-       DECK DETAILS MODAL
-  ========================== -->
 
   <div class="modal-overlay hidden" id="deckDetailsModalOverlay">
 
@@ -812,7 +802,12 @@
 
         <div class="deck-detail-field">
           <h4 data-i18n="authorLabel">Author:</h4>
-          <p id="deckDetailsAuthor"></p>
+          <a class="deck-detail-author-profile" id="deckDetailsAuthorProfile">
+            <img id="deckDetailsAuthorAvatar" src="agents/superstring/p.u.s/Yvette_Profile.png" alt="" />
+            <strong id="deckDetailsAuthor"></strong>
+            <span class="profile-tag" id="deckDetailsAuthorTag"></span>
+            <span class="profile-custom-tags" id="deckDetailsAuthorCustomTags"></span>
+          </a>
         </div>
 
         <section class="deck-details-card-section">
@@ -837,9 +832,6 @@
   </div>
 
 
-  <!-- =========================
-       AUTH MODAL
-  ========================== -->
 
   <div class="modal-overlay hidden" id="authModalOverlay">
 
@@ -926,10 +918,6 @@
   </div>
 
 
-  <!-- =========================
-       DONATION MODAL
-  ========================== -->
-
   <div class="modal-overlay hidden" id="donateModalOverlay">
 
     <div class="modal donate-modal" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
@@ -971,9 +959,6 @@
   </div>
 
 
-  <!-- =========================
-       DECK TEMPLATE
-  ========================== -->
 
   <template id="deckTemplate">
 
@@ -1020,9 +1005,22 @@
 
       <div class="card-bottom">
 
-        <span>
-          <span data-i18n="authorLabel">Author:</span> <strong class="author"></strong>
-        </span>
+        <div class="deck-profile-anchor">
+          <a class="deck-profile-link" href="profile.html" aria-label="Open uploader profile">
+            <img class="deck-profile-icon" src="agents/superstring/p.u.s/Yvette_Profile.png" alt="" />
+          </a>
+          <div class="deck-profile-preview">
+            <img class="deck-profile-banner" src="assets/images/yvette summer.png" alt="" />
+            <div class="deck-profile-preview-content">
+              <img class="deck-profile-preview-avatar" src="agents/superstring/p.u.s/Yvette_Profile.png" alt="" />
+              <div>
+                <strong class="deck-profile-preview-name"></strong>
+                <span class="profile-tag"></span>
+                <span class="profile-custom-tags"></span>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <button class="copy-btn" type="button">
           <span data-i18n="copyCode">Copy Code</span>
@@ -1048,11 +1046,11 @@
   </template>
 
 
-  <!-- =========================
-       SUPABASE
-  ========================== -->
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script src="supabase-config.js"></script>
+
+  <script src="agent-data.js"></script>
 
   <script src="cards.js"></script>
 
